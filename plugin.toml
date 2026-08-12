@@ -1,0 +1,70 @@
+[plugin]
+id = "whisper-stt-plus"
+name = "Whisper STT+"
+version = "0.1.0"
+description = "Speech recognition provider built on whisper.cpp, tuned for short spoken commands: gain normalisation, silence trimming, wake-word and command-vocabulary decoding bias, hallucination filtering and fuzzy snapping of the transcript onto your command phrases."
+author = "BrewedHaze"
+license = "MIT"
+
+[entry]
+command = "target/release/whisper_stt_plus"
+
+[capabilities]
+stt = true
+
+# No [permissions] block on purpose. The plugin only logs (free) and answers
+# STT hooks; it fires no triggers, sets no variables and sends no messages.
+
+[config]
+schema = """
+{
+  "type": "object",
+  "properties": {
+    "model_path": {
+      "type": "string",
+      "default": "",
+      "title": "Model file",
+      "description": "Absolute path to a whisper.cpp GGML/GGUF model (ggml-large-v3-turbo.bin, ggml-medium.bin, ...). Leave empty to use whatever model Astra hands to SttLoad."
+    },
+    "language": {
+      "type": "string",
+      "default": "ru",
+      "title": "Language",
+      "description": "Language code to force, e.g. ru or en. Empty means auto-detect, which is measurably worse on one-second commands."
+    },
+    "translate": { "type": "boolean", "default": false, "title": "Translate to English" },
+    "use_gpu": { "type": "boolean", "default": true, "title": "Use GPU when available" },
+    "preload": { "type": "boolean", "default": true, "title": "Load the model at startup" },
+    "threads": { "type": "integer", "minimum": 0, "default": 0, "title": "Decoding threads", "description": "0 = half the logical cores." },
+    "beam_size": { "type": "integer", "minimum": 1, "maximum": 8, "default": 5, "title": "Beam size", "description": "1 = greedy and fastest. 5 is noticeably better on short commands." },
+    "temperature": { "type": "number", "minimum": 0, "maximum": 1, "default": 0.0, "title": "Temperature" },
+
+    "vocabulary": {
+      "type": "string",
+      "default": "",
+      "title": "Command vocabulary",
+      "description": "One command phrase per line. Used twice: as decoding bias sent to the model, and to snap a near-miss transcript onto the phrase it almost matched."
+    },
+    "snap_threshold": {
+      "type": "number", "minimum": 0, "maximum": 1, "default": 0.78,
+      "title": "Snap similarity",
+      "description": "How close a transcript must be to a vocabulary phrase before it is replaced by it. 1.0 disables snapping."
+    },
+    "filter_hallucinations": {
+      "type": "boolean", "default": true,
+      "title": "Filter known hallucinations",
+      "description": "Drops the phrases Whisper invents over silence and noise (\\"Продолжение следует...\\", \\"Субтитры сделал...\\", \\"Thanks for watching\\")."
+    },
+
+    "normalize_audio": { "type": "boolean", "default": true, "title": "Normalise loudness", "description": "Brings a quiet or distant microphone up to the level Whisper was trained on." },
+    "target_rms": { "type": "number", "minimum": 0.01, "maximum": 0.3, "default": 0.08, "title": "Target RMS" },
+    "max_gain": { "type": "number", "minimum": 1, "maximum": 40, "default": 12.0, "title": "Maximum gain", "description": "Caps how far a silent room can be amplified into noise." },
+    "trim_silence": { "type": "boolean", "default": true, "title": "Trim leading and trailing silence" },
+    "silence_threshold": { "type": "number", "minimum": 0, "maximum": 0.1, "default": 0.005, "title": "Silence threshold (RMS)" },
+    "min_speech_ms": { "type": "integer", "minimum": 0, "default": 200, "title": "Minimum speech (ms)", "description": "Utterances with less speech than this are answered as an empty transcript without waking the model." },
+
+    "partials": { "type": "boolean", "default": false, "title": "Emit interim results", "description": "Re-decodes the audio so far while you are still speaking. Costs CPU; useful on a fast machine or a small model." },
+    "partial_interval_ms": { "type": "integer", "minimum": 300, "default": 900, "title": "Interim result interval (ms)" }
+  }
+}
+"""

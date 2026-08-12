@@ -1,0 +1,35 @@
+[package]
+name = "whisper_stt_plus"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+description = "Astra STT provider plugin built on whisper.cpp, tuned for short spoken commands"
+
+[dependencies]
+astra-plugin-sdk = "0.6"
+tokio = { version = "1", features = ["full"] }
+anyhow = "1"
+async-trait = "0.1"
+tracing = "0.1"
+# WhisperConfig derives Deserialize by hand (this plugin uses the manual
+# `impl PluginCapability` style, not the `#[astra::args]` macro layer, so
+# there is no free ride here — the derive's generated code names `serde::`
+# directly and needs it in this crate's own dependency graph).
+serde = { version = "1", features = ["derive"] }
+
+# The recognizer itself. Optional so the plugin still builds, runs its tests and
+# answers every hook on a machine with no C++ toolchain:
+#   cargo build --no-default-features   → everything but transcription
+whisper-rs = { version = "0.16", optional = true }
+
+[features]
+default = ["whisper"]
+whisper = ["dep:whisper-rs"]
+# Pass through to whisper.cpp. Pick at most one; both need the matching SDK
+# installed (CUDA toolkit / Vulkan SDK) before `cargo build` will link.
+cuda = ["whisper-rs?/cuda"]
+vulkan = ["whisper-rs?/vulkan"]
+
+[profile.release]
+lto = true
+codegen-units = 1

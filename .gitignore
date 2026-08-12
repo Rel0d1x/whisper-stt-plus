@@ -1,0 +1,4 @@
+/target/
+/AstraPlugins/
+/command-intent-guard/
+*.astraplugin
